@@ -1,0 +1,91 @@
+name: Docs check
+
+# Em cada PR para a main com alteração de código, o Claude avalia se a
+# documentação (docs/) precisa mudar. Se precisar, abre um PR de documentação
+# apontando para o branch do PR original, para revisão humana.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: docs-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs-check:
+    # PRs de forks não têm acesso aos secrets; PRs de documentação automática são ignorados.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !startsWith(github.head_ref, 'docs-auto/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do branch do PR
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+
+      - name: Detectar alterações de código
+        id: changes
+        run: |
+          BASE="origin/${{ github.base_ref }}"
+          git diff --name-only "$BASE"...HEAD > /tmp/changed.txt
+          echo "Arquivos alterados:"; cat /tmp/changed.txt
+          grep -vE '^(docs/|\.github/)|\.md$|^mkdocs\.yml$|^requirements-docs\.txt$|^\.gitignore$' /tmp/changed.txt > /tmp/code.txt || true
+          if [ -s /tmp/code.txt ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "Arquivos de código:"; cat /tmp/code.txt
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "Nenhuma alteração de código; nada a fazer."
+          fi
+          git diff "$BASE"...HEAD -- $(cat /tmp/code.txt) > /tmp/code.diff || true
+
+      - name: Claude avalia e atualiza a documentação
+        if: steps.changes.outputs.code == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Leia as regras em .github/docs-rules.md e siga-as.
+
+            O PR #${{ github.event.pull_request.number }} ("${{ github.event.pull_request.title }}")
+            alterou os arquivos de código listados em /tmp/code.txt. O diff completo está em /tmp/code.diff.
+
+            1. Leia o diff e a documentação atual em docs/ e mkdocs.yml.
+            2. Decida se a documentação precisa mudar.
+            3. Se precisar, edite os arquivos em docs/ (e mkdocs.yml, se criar páginas).
+            4. Se não precisar, não altere nenhum arquivo.
+            Não faça commit nem push: apenas edite os arquivos.
+            Ao final, escreva um resumo curto do que mudou e por quê.
+          claude_args: |
+            --model claude-sonnet-5-5
+            --max-turns 30
+            --allowedTools "Read,Write,Edit,Glob,Grep"
+
+      - name: Abrir PR de documentação
+        if: steps.changes.outputs.code == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          base: ${{ github.head_ref }}
+          branch: docs-auto/${{ github.head_ref }}
+          add-paths: |
+            docs/**
+            mkdocs.yml
+          commit-message: "docs: atualização automática para o PR #${{ github.event.pull_request.number }}"
+          title: "docs: atualização automática para o PR #${{ github.event.pull_request.number }}"
+          body: |
+            Atualização de documentação proposta automaticamente pelo Claude com base nas
+            alterações de código do PR #${{ github.event.pull_request.number }}.
+
+            **Revise o conteúdo antes de aprovar.** Ao fazer o merge, as mudanças entram no
+            branch `${{ github.head_ref }}` e serão publicadas no GitHub Pages quando o
+            PR original for mergeado na `main`.
+          labels: documentation
+          delete-branch: true

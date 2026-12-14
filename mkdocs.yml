@@ -1,0 +1,35 @@
+site_name: First Project - Claude Code + Git
+site_description: Documentação do projeto de estudo com Claude Code, Git e GitHub
+site_url: https://cleberband.github.io/First_Project_Claude_Git/
+repo_url: https://github.com/cleberband/First_Project_Claude_Git
+repo_name: cleberband/First_Project_Claude_Git
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: pt-BR
+  features:
+    - navigation.sections
+    - content.code.copy
+  palette:
+    - scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Modo escuro
+    - scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Modo claro
+
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.superfences
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+nav:
+  - Início: index.md
+  - Primeiros passos: primeiros-passos.md
+  - Fluxo de trabalho: fluxo-de-trabalho.md
+  - Documentação automática: documentacao-automatica.md
