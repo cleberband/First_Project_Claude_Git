@@ -2,6 +2,8 @@
 
 Repositório de aprendizado para explorar o desenvolvimento assistido por IA com o **Claude Code** integrado ao fluxo de trabalho com **Git** e **GitHub**.
 
+📖 **Documentação completa:** <https://cleberband.github.io/First_Project_Claude_Git/> (gerada a partir da pasta `docs/` com MkDocs e atualizada automaticamente a cada PR com alteração de código; veja `docs/documentacao-automatica.md`).
+
 ## Tipo de projeto
 
 Projeto **de estudo / sandbox**. O objetivo é praticar o ciclo completo de desenvolvimento usando o Claude Code: criar arquivos, fazer commits, abrir branches e Pull Requests e enviar alterações ao GitHub.
